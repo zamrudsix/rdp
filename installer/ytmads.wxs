@@ -11,13 +11,12 @@
         <Directory Id="INSTALLFOLDER" Name="YTmads" />
       </Directory>
     </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
     <StandardDirectory Id="ProgramMenuFolder">
       <Directory Id="MenuDir" Name="YTmads Studio" />
     </StandardDirectory>
 
-    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
-      <Files Include="$(StageDir)\**" />
-    </ComponentGroup>
+    <!-- Komponen "AppFiles" (semua file aplikasi) dibuat otomatis di installer\files.wxs -->
 
     <Component Id="MenuShortcut" Directory="MenuDir">
       <Shortcut Id="MenuLnk" Name="YTmads Studio" Target="[System64Folder]wscript.exe"
