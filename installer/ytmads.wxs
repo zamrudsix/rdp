@@ -1,0 +1,50 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="YTmads Studio" Manufacturer="MADS DEV" Version="$(Version)"
+           UpgradeCode="68d253f9-b645-4b74-8f54-5e8d6868f691" Scope="perUser" InstallerVersion="500">
+    <MajorUpgrade DowngradeErrorMessage="Versi yang lebih baru sudah terpasang." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Pasang per-pengguna di %LOCALAPPDATA%\Programs\YTmads (folder yang bisa ditulis,
+         karena aplikasi menyimpan config.json & data di folder yang sama). -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsUserDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="YTmads" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MenuDir" Name="YTmads Studio" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(StageDir)\**" />
+    </ComponentGroup>
+
+    <Component Id="MenuShortcut" Directory="MenuDir">
+      <Shortcut Id="MenuLnk" Name="YTmads Studio" Target="[System64Folder]wscript.exe"
+                Arguments="&quot;[INSTALLFOLDER]ytmads.vbs&quot;" WorkingDirectory="INSTALLFOLDER"
+                Description="Buka YTmads Studio" />
+      <RemoveFolder Id="RmMenu" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\YTmads" Name="menu" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="DesktopShortcut" Directory="DesktopFolder">
+      <Shortcut Id="DeskLnk" Name="YTmads Studio" Target="[System64Folder]wscript.exe"
+                Arguments="&quot;[INSTALLFOLDER]ytmads.vbs&quot;" WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\YTmads" Name="desktop" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- Server menyala otomatis saat login Windows (untuk live 24/7) -->
+    <Component Id="AutoStart" Directory="INSTALLFOLDER">
+      <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="YTmadsServer"
+                     Type="string" Value="&quot;[System64Folder]wscript.exe&quot; //B &quot;[INSTALLFOLDER]ytmads-server.vbs&quot;"
+                     KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Utama" Title="YTmads Studio" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="MenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="AutoStart" />
+    </Feature>
+  </Package>
+</Wix>

@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="id" data-tema="gelap">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0c0a0b">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>YTmads Studio — Web</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/studio.css">
+<link rel="stylesheet" href="css/layar.css">
+<link rel="stylesheet" href="css/sentuh.css">
+<script>
+/* Pasang tema SEBELUM halaman digambar supaya tidak berkedip putih.
+   Kelas "belum-siap" menahan layar masuk / aplikasi
+   agar tidak berkedip muncul-hilang saat sesi masih diperiksa. */
+(function () {
+  var a = document.documentElement;
+  a.classList.add('belum-siap');
+  try {
+    /* Urutan prioritas tema:
+       1. ?tema=terang|gelap di alamat  → bisa dipakai membuka tautan
+          dengan mode tertentu (dan untuk pengujian tampilan).
+       2. pilihan yang tersimpan di perangkat ini.
+       3. pengaturan tema bawaan server (diterapkan menyusul).
+       4. tema sistem operasi. */
+    var dariAlamat = null;
+    try {
+      dariAlamat = new URLSearchParams(location.search).get('tema');
+    } catch (e) { dariAlamat = null; }
+    if (dariAlamat === 'terang' || dariAlamat === 'gelap') {
+      a.setAttribute('data-tema', dariAlamat);
+      try { localStorage.setItem('ytmads-tema', dariAlamat); } catch (e) {}
+    } else {
+      var t = localStorage.getItem('ytmads-tema');
+      if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'terang' : 'gelap';
+      a.setAttribute('data-tema', t);
+    }
+    var p = localStorage.getItem('ytmads-padat');
+    if (p) a.setAttribute('data-padat', p);
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<!-- ═══════════ LAYAR MASUK ═══════════ -->
+<div id="masukLayar" class="masuk-layar sembunyi">
+  <div class="masuk-kotak">
+    <div class="masuk-ikon">🔒</div>
+    <h1>YTmads Studio</h1>
+    <p class="masuk-sub">Sign in to open the panel</p>
+    <input type="text" id="masukUsername" class="input" placeholder="Username"
+           autocomplete="username" spellcheck="false">
+    <input type="password" id="masukSandi" class="input" placeholder="Password"
+           autocomplete="current-password" spellcheck="false">
+    <button id="masukBtn" class="btn btn-utama btn-lebar">Sign In</button>
+    <div id="masukPesan" class="masuk-pesan"></div>
+    <div class="masuk-kaki">YT Live Schedule · YouTube API · Analytics</div>
+  </div>
+</div>
+
+<!-- ═══════════ SHELL APLIKASI ═══════════ -->
+<div id="shell" class="shell sembunyi">
+
+  <!-- Lapis gelap saat laci menu terbuka di layar kecil -->
+  <div class="nav-lapis" id="navLapis"></div>
+
+  <!-- Sidebar 6 menu -->
+  <aside class="sidebar" id="sidebar">
+    <div class="merek">
+      <div class="merek-ikon">Y</div>
+      <div class="merek-teks">
+        <div class="merek-nama">YTmads Studio</div>
+        <div class="merek-versi" id="merekVersi">v1.0.0</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="navUtama">
+      <div class="nav-label">Utama</div>
+      <div class="nav-item aktif" data-hal="dasbor">
+        <span class="nav-ikon">◈</span><span class="nav-teks">Dasbor</span>
+      </div>
+      <div class="nav-item" data-hal="channel">
+        <span class="nav-ikon">▣</span><span class="nav-teks">Channel</span>
+        <span class="badge" id="navChannelBadge"></span>
+      </div>
+      <div class="nav-item" data-hal="analytic">
+        <span class="nav-ikon">◔</span><span class="nav-teks">Analytic</span>
+      </div>
+      <div class="nav-item" data-hal="live">
+        <span class="nav-ikon">◉</span><span class="nav-teks">Live Streaming</span>
+        <span class="badge badge-hidup" id="navLiveBadge"></span>
+      </div>
+      <div class="nav-item" data-hal="aset">
+        <span class="nav-ikon">🗂</span><span class="nav-teks">Aset</span>
+        <span class="badge" id="navAsetBadge"></span>
+      </div>
+      <div class="nav-label">Sistem</div>
+      <div class="nav-item" data-hal="log">
+        <span class="nav-ikon">≡</span><span class="nav-teks">Logs App</span>
+        <span class="badge badge-galat" id="navLogBadge"></span>
+      </div>
+      <div class="nav-item" data-hal="setelan">
+        <span class="nav-ikon">⚙</span><span class="nav-teks">Settings</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-bawah">
+      <div class="status-pil" id="statusFFmpeg">
+        <span class="titik titik-abu"></span><span class="status-teks">FFmpeg</span>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- Konten -->
+  <main class="utama">
+    <header class="kepala">
+      <div class="kepala-kiri">
+        <button class="nav-buka" id="navBukaBtn" title="Buka menu" aria-label="Buka menu">☰</button>
+        <div>
+          <h2 id="judulHalaman">Dasbor</h2>
+          <div class="kepala-sub" id="subHalaman">Ringkasan sistem</div>
+        </div>
+      </div>
+      <div class="kepala-kanan">
+        <span class="jam" id="jamSistem"></span>
+        <button class="tema-btn" id="temaBtn" title="Ganti mode terang / gelap">
+          <span class="tema-ikon" id="temaIkon">☀</span><span id="temaTeks">Terang</span>
+        </button>
+        <button class="btn btn-hantu btn-kecil" id="segarkanBtn">⟳ Segarkan</button>
+      </div>
+    </header>
+
+    <div class="isi" id="isi">
+
+      <!-- ─── 1. DASBOR ─── -->
+      <section id="hal-dasbor" class="hal aktif">
+        <div class="stat-grid" id="dasborStat"></div>
+        <div class="kartu">
+          <div class="kartu-kepala">
+            <h3>Kinerja Sistem</h3>
+            <span class="kartu-aksi" id="dasborSistemWaktu"></span>
+          </div>
+          <div class="kartu-isi" id="dasborSistem"></div>
+        </div>
+        <div class="kolom-2">
+          <div class="kartu">
+            <div class="kartu-kepala">
+              <h3>Siaran Aktif</h3>
+              <span class="kartu-aksi" id="dasborSiaranJumlah"></span>
+            </div>
+            <div class="kartu-isi" id="dasborSiaran"></div>
+          </div>
+          <div class="kartu">
+            <div class="kartu-kepala">
+              <h3>Kesehatan Token OAuth</h3>
+              <span class="kartu-aksi">login sekali, pakai terus</span>
+            </div>
+            <div class="kartu-isi" id="dasborToken"></div>
+          </div>
+        </div>
+        <div class="kartu">
+          <div class="kartu-kepala">
+            <h3>Aktivitas Terbaru</h3>
+            <button class="btn btn-hantu btn-kecil" data-buka-hal="log">Lihat semua →</button>
+          </div>
+          <div class="kartu-isi" id="dasborLog"></div>
+        </div>
+        <div class="kartu">
+          <div class="kartu-kepala"><h3>Aksi Cepat</h3></div>
+          <div class="kartu-isi aksi-cepat" id="dasborCepat"></div>
+        </div>
+      </section>
+
+      <!-- ─── 2. CHANNEL ─── -->
+      <section id="hal-channel" class="hal sembunyi">
+        <div class="baris-aksi">
+          <div class="baris-kiri">
+            <button class="btn btn-utama" id="tambahChannelBtn">+ Tambah Channel</button>
+            <button class="btn btn-hantu btn-kecil" id="deteksiChromeBtn">Deteksi Chrome</button>
+          </div>
+          <div class="baris-kanan" id="chromeInfo"></div>
+        </div>
+        <div class="kartu">
+          <div class="kartu-kepala">
+            <h3>Channel · Akun Google</h3>
+            <span class="kartu-aksi" id="channelJumlah"></span>
+          </div>
+          <div class="kartu-isi" id="daftarChannel"></div>
+        </div>
+      </section>
+
+      <!-- ─── 3. ANALYTIC ─── -->
+      <section id="hal-analytic" class="hal sembunyi">
+        <div class="baris-aksi">
+          <div class="baris-kiri">
+            <select id="hariAnalytic" class="input input-kecil">
+              <option value="7">7 hari</option>
+              <option value="28" selected>28 hari</option>
+              <option value="90">90 hari</option>
+              <option value="365">365 hari</option>
+            </select>
+            <button class="btn btn-utama" id="tarikAnalyticBtn">⟳ Tarik Data</button>
+          </div>
+          <div class="baris-kanan">
+            <button class="btn btn-hantu btn-kecil" id="segarkanTokenBtn">Segarkan Token Semua</button>
+          </div>
+        </div>
+        <div class="kartu">
+          <div class="kartu-kepala">
+            <h3>Statistik per Channel</h3>
+            <span class="kartu-aksi" id="analyticWaktu"></span>
+          </div>
+          <div class="kartu-isi" id="analyticTabel"></div>
+        </div>
+        <div class="kartu">
+          <div class="kartu-kepala">
+            <h3>Status Token OAuth</h3>
+            <span class="kartu-aksi" id="tokenBatasInfo"></span>
+          </div>
+          <div class="kartu-isi" id="tokenDaftar"></div>
+        </div>
+      </section>
+
+      <!-- ─── 4. LIVE STREAMING ─── -->
+      <section id="hal-live" class="hal sembunyi">
+        <div class="kolom-2">
+          <div class="kartu">
+            <div class="kartu-kepala"><h3>Mulai Siaran</h3><span class="kartu-aksi" id="modeCopyInfo"></span></div>
+            <div class="kartu-isi">
+              <div class="grup live-channel-pilih">
+                <label>Channel Live Streaming <span class="petunjuk-inline">Setiap tab adalah ruang terpisah</span></label>
+                <div id="liveChannelTabs" class="live-channel-tabs" role="tablist" aria-label="Channel Live Streaming"></div>
+                <select id="liveChannel" class="input sembunyi" aria-hidden="true" tabindex="-1"></select>
+                <div id="liveChannelKosong" class="petunjuk live-channel-kosong sembunyi">Belum ada channel. Tambahkan channel terlebih dahulu.</div>
+              </div>
+
+              <div class="grup">
+                <label>Judul siaran <span class="petunjuk-inline">spintax · boleh blok per negara</span></label>
+                <textarea id="liveJudul" class="input" rows="10" placeholder="### 🇮🇩 Indonesia&#10;```text&#10;{ASMR Sangat Memuaskan|ASMR Super Memuaskan} | {Koleksi Mobil Mainan Jatuh|Jatuhnya Mobil Mainan Memuaskan} 🚗&#10;```&#10;### 🇺🇸 USA&#10;```text&#10;{Oddly Satisfying ASMR|Super Satisfying ASMR} | {Toy Car Collection Drop|Satisfying Toy Car Drop} 🚗&#10;```&#10;### 🇩🇪 Germany&#10;```text&#10;{Seltsam befriedigendes ASMR|Entspannendes ASMR} | {Spielzeugauto-Sammlung Drop} 🚗&#10;```"></textarea>
+                <div class="spin-info" id="spinJudul"></div>
+                <div class="petunjuk">
+                  Boleh judul biasa, atau template per negara seperti contoh.
+                  YouTube memakai <b>negara pertama</b> (setelah spin) sebagai judul video.
+                  Setelah live, tiap negara jadi 1 track subtitle (judul + deskripsi negara itu).
+                </div>
+              </div>
+              <div class="grup">
+                <label>Deskripsi <span class="petunjuk-inline">format sama dengan judul · per negara</span></label>
+                <textarea id="liveDeskripsi" class="input" rows="10" placeholder="### 🇺🇸 USA&#10;```text&#10;{Oddly Satisfying ASMR|Relaxing ASMR} | {Toy Car Collection Drop} 🚗&#10;```"></textarea>
+                <div class="spin-info" id="spinDeskripsi"></div>
+                <div class="petunjuk">
+                  Pakai blok negara yang sama. Isi Germany harus bahasa Jerman, France bahasa Prancis, dst.
+                  Kalau dikosongkan, subtitle deskripsi memakai teks judul negara yang sama.
+                </div>
+              </div>
+              <div class="grup">
+                <label>Tags <span class="petunjuk-inline">pisahkan dengan koma · mendukung spintax</span></label>
+                <input id="liveTags" class="input" placeholder="musik, lofi, {relax|santai}">
+                <div class="spin-info" id="spinTags"></div>
+              </div>
+              <div class="grup">
+                <label>Sumber video</label>
+                <div class="tab-mini" id="liveSumberTab">
+                  <button class="tab-mini-btn aktif" data-sumber="unggah">Unggah Berkas</button>
+                  <button class="tab-mini-btn" data-sumber="server">Berkas Server</button>
+                  <button class="tab-mini-btn" data-sumber="gdrive">Google Drive</button>
+                </div>
+              </div>
+
+              <!-- Web: unggah dari HP / PC -->
+              <div class="grup" id="liveGrupUnggah">
+                <div class="unggah-kotak" id="unggahKotak">
+                  <div class="unggah-ikon">⬆</div>
+                  <div class="unggah-judul">Tarik berkas ke sini, atau</div>
+                  <div class="unggah-sub">MP4 · MKV · MOV · WEBM — bisa juga dari HP</div>
+                  <div class="unggah-baris">
+                    <button class="btn btn-utama" id="unggahPilihBtn">Pilih Berkas Video</button>
+                  </div>
+                  <div class="unggah-progres sembunyi" id="unggahProgres">
+                    <div class="unggah-progres-isi" id="unggahProgresIsi"></div>
+                  </div>
+                  <div class="unggah-daftar" id="unggahDaftar"></div>
+                </div>
+                <input type="file" id="unggahInput" accept="video/*" multiple class="sembunyi">
+              </div>
+
+              <div class="grup sembunyi" id="liveGrupLokal">
+                <div class="input-baris">
+                  <input id="liveBerkas" class="input" placeholder="Pilih folder video di server…" readonly>
+                  <button class="btn btn-hantu" id="pilihBerkasBtn">Pilih Folder</button>
+                </div>
+                <div class="petunjuk">Pilih <b>folder</b> di server. Isi folder akan ditampilkan, lalu diacak ke list jadwal (bukan pilih file satu-satu).</div>
+                <div id="liveServerDaftar" class="unggah-daftar" style="margin-top:10px; max-height:220px; overflow-y:auto;"></div>
+                <button type="button" class="btn btn-utama btn-kecil" id="btnAcakServer" style="margin-top:8px">🎲 Acak folder server ke semua jadwal</button>
+              </div>
+
+              <div class="grup sembunyi" id="liveGrupGdrive">
+                <div class="input-baris" style="align-items:flex-start">
+                  <textarea id="liveGdrive" class="input" rows="3" placeholder="https://drive.google.com/file/d/… atau /folders/…&#10;Bisa lebih dari satu (satu tautan per baris)" style="flex:1;"></textarea>
+                  <button type="button" class="btn btn-hantu" id="liveGdriveLihatBtn">Lihat daftar</button>
+                </div>
+                <div class="petunjuk">Tempel tautan <b>folder</b> Google Drive (bisa beberapa, satu per baris). Daftar isi ditampilkan, lalu hasil diacak ke list jadwal.</div>
+                <div id="liveGdriveDaftar" class="unggah-daftar" style="margin-top:10px; max-height:260px; overflow-y:auto;"></div>
+              </div>
+
+              <div class="grup-2">
+                <div class="grup">
+                  <label>Kategori</label>
+                  <select id="liveKategori" class="input"></select>
+                  <div class="petunjuk">Kategori siaran di YouTube (dipakai saat broadcast dibuat otomatis).</div>
+                </div>
+                <div class="grup">
+                  <label>Orientasi</label>
+                  <div class="tab-mini" id="liveOrientasiTab" role="tablist">
+                    <button type="button" class="tab-mini-btn aktif" data-orientasi="original">Original video</button>
+                    <button type="button" class="tab-mini-btn" data-orientasi="horizontal">Horizontal 16:9</button>
+                    <button type="button" class="tab-mini-btn" data-orientasi="vertikal">Vertikal 9:16</button>
+                  </div>
+                  <select id="liveOrientasi" class="input" hidden>
+                    <option value="original" selected>Original video — tidak diubah sama sekali</option>
+                    <option value="horizontal">Horizontal 16:9 — copy (ringan)</option>
+                    <option value="vertikal">Vertikal 9:16 — layar HP</option>
+                  </select>
+                  <select id="liveVerticalGaya" class="input atas-1" hidden>
+                    <option value="blur">16:9 → vertikal: blur (latar buram)</option>
+                    <option value="crop">16:9 → vertikal: crop tengah</option>
+                    <option value="pad">16:9 → vertikal: pad hitam</option>
+                  </select>
+                  <div class="petunjuk" id="liveOrientasiPetunjuk"><b>Original video</b>: resolusi, rasio, dan isi berkas tidak diubah sama sekali (mode copy).</div>
+                </div>
+              </div>
+
+              <!-- ══ SAMPUL / THUMBNAIL ══ -->
+              <div class="grup">
+                <label>Sampul siaran <span class="petunjuk-inline">opsional</span></label>
+                <div class="tab-mini" id="thumbTab">
+                  <button class="tab-mini-btn aktif" data-thumb="">Tanpa sampul</button>
+                  <button class="tab-mini-btn" data-thumb="unggah">Unggah Gambar</button>
+                  <button class="tab-mini-btn" data-thumb="single">1 Berkas Server</button>
+                  <button class="tab-mini-btn" data-thumb="folder">Acak Folder Server</button>
+                  <button class="tab-mini-btn" data-thumb="gdrive-file">1 Berkas GDrive</button>
+                  <button class="tab-mini-btn" data-thumb="gdrive-folder">Acak Folder GDrive</button>
+                </div>
+
+                <div class="sembunyi" id="thumbGrupUnggah">
+                  <div class="unggah-kotak" id="thumbUnggahKotak">
+                    <div class="unggah-ikon">🖼</div>
+                    <div class="unggah-judul">Unggah gambar sampul</div>
+                    <div class="unggah-sub">JPG · PNG · WEBP — maks 50 MB</div>
+                    <div class="unggah-baris">
+                      <button class="btn btn-utama" id="thumbUnggahPilihBtn">Pilih Gambar</button>
+                    </div>
+                    <div class="unggah-daftar" id="thumbUnggahDaftar"></div>
+                  </div>
+                  <input type="file" id="thumbUnggahInput" accept="image/*" class="sembunyi">
+                </div>
+
+                <div class="sembunyi" id="thumbGrupBerkas">
+                  <div class="input-baris">
+                    <input id="thumbBerkas" class="input" placeholder="/root/video/sampul.jpg" readonly>
+                    <button class="btn btn-hantu" id="thumbPilihBtn">Pilih</button>
+                  </div>
+                </div>
+
+                <div class="sembunyi" id="thumbGrupFolder">
+                  <div class="input-baris">
+                    <input id="thumbFolder" class="input" placeholder="/root/video/sampul">
+                    <button class="btn btn-hantu" id="thumbFolderBtn">Pilih Folder</button>
+                    <button class="btn btn-hantu" id="thumbFolderCek">Cek isi</button>
+                  </div>
+                  <div class="petunjuk">Pilih <b>folder</b>. Daftar gambar ditampilkan, lalu diacak ke list jadwal (bukan pilih satu-satu).</div>
+                </div>
+
+                <div class="sembunyi" id="thumbGrupTautan">
+                  <div class="input-baris">
+                    <input id="thumbTautan" class="input" placeholder="https://drive.google.com/drive/folders/…" style="flex:1;">
+                    <button type="button" class="btn btn-hantu" id="thumbGdriveLihatBtn">Lihat daftar</button>
+                  </div>
+                  <div class="petunjuk" id="thumbTautanPetunjuk">Tempel tautan <b>berkas</b> atau <b>folder</b> Google Drive yang bisa diakses publik.</div>
+                  <div id="thumbGdriveDaftar" class="unggah-daftar" style="margin-top:10px; max-height:220px; overflow-y:auto;"></div>
+                </div>
+
+                <div id="thumbInfo" class="info-kotak sembunyi"></div>
+                <div class="petunjuk">Syarat YouTube: kanal harus <b>terverifikasi</b>, format JPG/PNG, maks 50 MB, disarankan 1280×720.</div>
+              </div>
+
+              <div class="grup-2">
+                <div class="grup">
+                  <label>Privasi</label>
+                  <select id="livePrivasi" class="input">
+                    <option value="unlisted">Unlisted</option>
+                    <option value="public">Public</option>
+                    <option value="private">Private</option>
+                  </select>
+                </div>
+                <div class="grup">
+                  <label>Durasi siaran <span class="petunjuk-inline">stop otomatis · mendukung random</span></label>
+                  <div class="input-baris">
+                    <input id="liveDurasiMin" class="input" type="number" min="0" max="1440" step="1" value="0" placeholder="0">
+                    <span class="satuan">s/d</span>
+                    <input id="liveDurasiMax" class="input" type="number" min="0" max="1440" step="1" value="0" placeholder="0">
+                    <span class="satuan">menit</span>
+                  </div>
+                  <div class="petunjuk">
+                    <b>Random end live:</b> isi dua angka berbeda (contoh <b>5</b> s/d <b>10</b>) → setiap siaran
+                    berhenti di waktu <b>acak beneran</b> di rentang itu (bisa 6 menit 12 detik, 8 menit 47 detik, 9 menit 3 detik — bukan selalu angka yang sama).
+                    Isi angka sama (60 s/d 60) = durasi tetap. Isi <b>0</b> = tanpa batas.
+                  </div>
+                </div>
+              </div>
+              <label class="centang"><input type="checkbox" id="liveMadeWithAI" autocomplete="off"> Konten dibuat dengan AI (centang manual jika AI)</label>
+              <div class="petunjuk" style="margin-left:26px">Jika dicentang, YouTube akan menandai siaran sebagai mengandung media sintetis/AI. Untuk konten original, biarkan kosong.</div>
+              <label class="centang"><input type="checkbox" id="liveLoop" checked> Ulang berkas terus-menerus (loop tanpa henti)</label>
+              <label class="centang"><input type="checkbox" id="liveOtomatis" checked> Buat siaran YouTube otomatis (login Google cukup sekali)</label>
+              <label class="centang"><input type="checkbox" id="liveAutoSubtitle"> Terjemahan judul &amp; deskripsi per negara (bukan subtitle video), dipasang saat live dibuat</label>
+              <div class="petunjuk" style="margin-left:26px">
+                Ini hanya judul &amp; deskripsi di tab Terjemahan YouTube Studio — bukan teks yang jalan di video.
+                Diproses langsung setelah video/broadcast dibuat. Kolom Subtitel di Studio boleh tetap kosong.
+              </div>
+              <label class="centang"><input type="checkbox" id="livePerpanjangPenonton"> Auto extend jika penonton online > threshold (bisa extend sampai beberapa kali)</label>
+              <div class="petunjuk" style="margin-left:26px">
+                Cek jumlah penonton sekitar 9 menit sebelum end. Kalau masih ramai (penonton > min visitor), durasi ditambah sesuai setting.<br>
+                Bisa di-extend berkali-kali sampai batas maksimal (misal 2x). Total durasi = durasi awal + (jumlah extend × durasi perpanjang).
+              </div>
+              <div class="grup-2 atas-1" style="margin-left:26px; max-width:520px;">
+                <div class="grup">
+                  <label>Min visitor auto extend</label>
+                  <input id="liveAcakMinVisitor" class="input" type="number" min="1" max="100" value="2" style="max-width:90px">
+                  <span class="satuan">jika penonton > ini, perpanjang</span>
+                </div>
+                <div class="grup">
+                  <label>Durasi perpanjang (menit)</label>
+                  <input id="liveAcakExtendMenit" class="input" type="number" min="15" max="240" value="60" style="max-width:90px">
+                  <span class="satuan">menit (misal 60 = 1 jam)</span>
+                </div>
+              </div>
+              <div class="grup atas-1" style="margin-left:26px; max-width:240px;">
+                <label>Maksimal extend</label>
+                <input id="liveAcakMaxExtend" class="input" type="number" min="1" max="5" value="2" style="max-width:90px">
+                <span class="satuan">kali (misal 2x)</span>
+              </div>
+              <div class="grup" id="grupSubtitleNegara" style="margin-top:10px">
+                <label>Judul per negara <span class="petunjuk-inline">format ### 🇺🇸 USA + spintax</span></label>
+                <textarea id="liveSubtitleJudul" class="input" rows="12" placeholder="### 🇺🇸 USA&#10;```text&#10;{Oddly Satisfying ASMR|Super Satisfying ASMR|Relaxing ASMR} | {Relaxing Toy Car Collection Drop|Satisfying Toy Car Collection Drop|Toy Car Collection Drop} 🚗&#10;```&#10;### 🇩🇪 Germany&#10;```text&#10;{Seltsam befriedigendes ASMR|Entspannendes ASMR} | {Spielzeugauto-Sammlung Drop} 🚗&#10;```"></textarea>
+                <label class="atas-1">Deskripsi per negara <span class="petunjuk-inline">format sama · bahasa ikut negara</span></label>
+                <textarea id="liveSubtitleDeskripsi" class="input" rows="12" placeholder="### 🇫🇷 France&#10;```text&#10;{ASMR incroyablement satisfaisant|ASMR relaxant} | {Collection de petites voitures} 🚗&#10;```"></textarea>
+                <div class="input-baris atas-1">
+                  <button class="btn btn-hantu btn-kecil" type="button" id="liveSubtitleDariJudulBtn">Ambil dari judul &amp; deskripsi</button>
+                  <button class="btn btn-hantu btn-kecil" type="button" id="liveSubtitleSalinDeskripsiBtn">Salin judul ke deskripsi</button>
+                </div>
+                <div class="petunjuk">
+                  Contoh: blok USA bahasa Inggris, Germany bahasa Jerman, France bahasa Prancis.
+                  Setelah live, tiap negara jadi terjemahan judul &amp; deskripsi (bukan teks di video).
+                </div>
+              </div>
+
+              <!-- ══ DAILY AUTO LIVE ══ -->
+              <div class="grup auto-live-pengaturan">
+                <div class="input-baris" style="justify-content:space-between">
+                  <label style="margin:0">Jadwal live harian <span class="petunjuk-inline">khusus channel yang sedang dipilih</span></label>
+                  <button class="btn btn-hantu btn-kecil" type="button" id="liveAutoToggleBtn">⚙ Tampilkan pengaturan jadwal</button>
+                </div>
+                <div id="liveAutoPengaturanIsi" class="sembunyi">
+                <label class="atas-1">Auto live harian <span class="petunjuk-inline">mulai sendiri tiap hari untuk channel ini saja</span></label>
+
+                <div class="tab-mini atas-1" id="liveModeTab">
+                  <button class="tab-mini-btn aktif" type="button" data-live-mode="tetap">Opsi 1 — Jam tetap</button>
+                  <button class="tab-mini-btn" type="button" data-live-mode="rantai">Opsi 2 — Rantai acak</button>
+                  <button class="tab-mini-btn" type="button" data-live-mode="multivideo">Opsi 3 — Multi Video</button>
+                  <button class="tab-mini-btn" type="button" data-live-mode="acak">Opsi 4 — Acak jumlah & jam</button>
+                  <button class="tab-mini-btn" type="button" data-live-mode="durasiacak">Opsi 5 — Acak durasi unik</button>
+                </div>
+                <div class="petunjuk atas-1" id="liveModePetunjuk">
+                  <b>Opsi 1:</b> Isi jam mulai satu per satu. Tiap event jalan sesuai durasi acak (min–max), lalu endstream. Tidak saling nyambung.
+                </div>
+
+                <div id="liveModeTetap">
+                <div class="tab-mini" id="liveJamModeTab">
+                  <button class="tab-mini-btn aktif" type="button" data-jam-mode="satu">Isi satu-satu</button>
+                  <button class="tab-mini-btn" type="button" data-jam-mode="massal">Isi massal</button>
+                </div>
+                <div id="liveJamModeSatu" class="atas-1">
+                  <div class="input-baris">
+                    <span class="satuan">Jam mulai (WIB)</span>
+                    <input id="liveAutoJam" class="input" type="time" value="08:00" style="max-width:130px">
+                    <button class="btn btn-hantu btn-kecil" type="button" id="liveAutoTambahJamBtn">Tambah jam</button>
+                  </div>
+                </div>
+                <div id="liveJamModeMassal" class="atas-1 sembunyi">
+                  <label>Daftar jam (satu baris satu jam)</label>
+                  <textarea id="liveAutoJamMassal" class="input" rows="8" placeholder="07:00&#10;08:00&#10;09:00"></textarea>
+                  <div class="input-baris atas-1">
+                    <button class="btn btn-utama btn-kecil" type="button" id="liveAutoJamMassalBtn">Masukkan jam massal</button>
+                    <button class="btn btn-hantu btn-kecil" type="button" id="liveAutoJamMassalGantiBtn">Ganti semua jam</button>
+                  </div>
+                  <div class="petunjuk">Boleh juga dipisah koma atau spasi: <b>07:00, 08:00, 09:00</b></div>
+                </div>
+                <div class="input-baris atas-1">
+                  <button class="btn btn-hantu" id="liveAutoSimpanBtn">Simpan Auto Live Harian</button>
+                  <button class="btn btn-utama" id="liveAutoBuatEventBtn" title="Simpan jadwal + buat event langsung di YouTube Studio">📅 Buat Event YouTube</button>
+                </div>
+                <div class="atas-1" id="liveAutoJamChip"></div>
+                <div class="petunjuk">
+                  Semua jam dan setelan disimpan <b>per channel</b>. Ganti channel di atas untuk melihat setelan channel tersebut.
+                  Tidak ada pengelompokan atau penyalinan otomatis antar-channel.
+                </div>
+                </div><!-- /liveModeTetap -->
+
+                <div id="liveModeAcak" class="sembunyi atas-1">
+                  <div class="petunjuk"><b>Opsi 4 — Acak jumlah & jam harian:</b><br>
+                    Isi jam dasar di bawah (satu-satu atau massal). Setiap hari sistem akan:<br>
+                    • Memilih secara acak berapa event yang benar-benar live (min–max)<br>
+                    • Mengacak menit mulai dalam jam yang sama (contoh jam 10 bisa jadi 10:07, 10:33, 10:51, dst.)<br>
+                    • Acakan berbeda setiap hari, tidak pernah sama.
+                  </div>
+
+                  <div class="tab-mini atas-1" id="liveAcakJamModeTab">
+                    <button class="tab-mini-btn aktif" type="button" data-acak-jam-mode="satu">Isi satu-satu</button>
+                    <button class="tab-mini-btn" type="button" data-acak-jam-mode="massal">Isi massal</button>
+                  </div>
+
+                  <div id="liveAcakJamModeSatu" class="atas-1">
+                    <div class="input-baris">
+                      <span class="satuan">Jam dasar (WIB)</span>
+                      <input id="liveAcakJam" class="input" type="time" value="08:00" style="max-width:130px">
+                      <button class="btn btn-hantu btn-kecil" type="button" id="liveAcakTambahJamBtn">Tambah jam</button>
+                    </div>
+                  </div>
+                  <div id="liveAcakJamModeMassal" class="atas-1 sembunyi">
+                    <label>Daftar jam dasar (satu baris satu jam)</label>
+                    <textarea id="liveAcakJamMassal" class="input" rows="6" placeholder="07:00&#10;08:00&#10;09:00&#10;10:00"></textarea>
+                    <div class="input-baris atas-1 sembunyi">
+                      <button class="btn btn-utama btn-kecil" type="button" id="liveAcakJamMassalBtn">Masukkan jam massal</button>
+                      <button class="btn btn-hantu btn-kecil" type="button" id="liveAcakJamMassalGantiBtn">Ganti semua jam</button>
+                    </div>
+                    <div class="petunjuk">Langsung klik <b>Simpan Mode Acak Harian</b> di bawah. Jam di textarea akan otomatis dipakai.</div>
+                  </div>
+                  <div class="atas-1" id="liveAcakJamChip"></div>
+
+                  <div class="grup-2 atas-1">
+                    <div class="grup">
+                      <label>Min event per hari</label>
+                      <input id="liveAcakMinEvent" class="input" type="number" min="1" max="50" value="8">
+                    </div>
+                    <div class="grup">
+                      <label>Max event per hari</label>
+                      <input id="liveAcakMaxEvent" class="input" type="number" min="1" max="50" value="15">
+                    </div>
+                  </div>
+                  <div class="grup atas-1">
+                    <label>Geser antar live (menit)</label>
+                    <div class="input-baris">
+                      <input id="liveAcakGeser" class="input" type="number" min="1" max="60" value="5" style="max-width:90px">
+                      <span class="satuan">menit. Contoh: 5 → 01:01, 01:06, 01:11</span>
+                    </div>
+                  </div>
+                  <div class="grup atas-1">
+                    <label>Jumlah event per jam dasar</label>
+                    <div class="input-baris">
+                      <input id="liveAcakJumlahPerJam" class="input" type="number" min="1" max="10" value="1" style="max-width:90px">
+                      <span class="satuan">event. Contoh: jam 01:01 + 2 event + geser 5 = 01:01 & 01:06</span>
+                    </div>
+                  </div>
+                  <div class="grup atas-1">
+                    <label>Acak menit dalam jam</label>
+                    <div class="input-baris">
+                      <input id="liveAcakMenit" class="input" type="number" min="0" max="30" value="15" style="max-width:90px">
+                      <span class="satuan">menit (±). Isi 0 = acak bebas 00–59</span>
+                    </div>
+                  </div>
+
+                  <div class="petunjuk">Contoh: jam dasar 10:00 + acak 15 menit → bisa jadi 09:45 sampai 10:15 (tetap di sekitar jam 10). Jumlah event tiap hari diacak antara Min dan Max.</div>
+
+                  <!-- Khusus Opsi 5: durasi unik -->
+                  <div id="liveOpsi5Durasi" class="sembunyi atas-1">
+                    <label>Durasi unik per event (menit) <span class="petunjuk-inline">hanya untuk Opsi 5 · tidak pakai Durasi siaran di atas</span></label>
+                    <div class="input-baris">
+                      <input id="liveOpsi5MinDur" class="input" type="number" min="1" max="1440" value="5" style="max-width:90px">
+                      <span class="satuan">s/d</span>
+                      <input id="liveOpsi5MaxDur" class="input" type="number" min="1" max="1440" value="30" style="max-width:90px">
+                      <span class="satuan">menit (semua event beda durasi)</span>
+                    </div>
+                    <div class="petunjuk">Opsi 5 mengabaikan field <b>Durasi siaran</b> di atas. Durasi tiap event diacak unik dalam rentang ini.</div>
+                  </div>
+
+                  <div class="grup atas-1">
+                    <label>Stream Key (satu per baris, akan dibagi otomatis ke semua fitur)</label>
+                    <textarea id="liveAcakKeys" class="input" rows="5" placeholder="key1-xxxx-xxxx-xxxx&#10;key2-yyyy-yyyy-yyyy&#10;key3-zzzz-zzzz-zzzz"></textarea>
+                    <div class="petunjuk">Key ini disimpan per channel. Saat fitur 1, 2, 3, atau 4 butuh stream key, sistem akan memakai key dari daftar ini secara bergiliran/acak.</div>
+                  </div>
+                  <div class="grup atas-1">
+                    <label class="centang"><input type="checkbox" id="liveAcakAbadi"> Live abadi — 1 livestream online terus selama server hidup</label>
+                    <div class="petunjuk" style="margin-left:26px">
+                      Kalau dicentang, ada <b>1 livestream tambahan</b> yang ngelive nonstop (video diulang) sampai server mati, dan otomatis nyala lagi kalau putus.
+                      Jadwal acak di atas <b>tetap berjalan</b> seperti biasa, terpisah dari live abadi ini. Judul, deskripsi, video &amp; thumbnail bisa diatur sendiri di bawah; yang tidak diisi mengikuti setelan channel.<br>
+                      Aktif setelah tombol <b>START</b> auto live ditekan. Tidak dicentang = tidak ada live abadi. Mencabut centang lalu simpan akan menghentikannya.
+                    </div>
+                    <div id="liveAbadiPilihan" class="sembunyi" style="margin:10px 0 0 26px;padding:12px;border:1px solid var(--garis);border-radius:10px">
+                      <div class="grup">
+                        <label>Judul live abadi</label>
+                        <input id="liveAbadiJudul" class="input" maxlength="500" placeholder="Kosong = ikuti judul channel. Spintax {A|B} boleh dipakai.">
+                      </div>
+                      <div class="grup atas-1">
+                        <label>Deskripsi live abadi</label>
+                        <textarea id="liveAbadiDeskripsi" class="input" rows="5" placeholder="Kosong = ikuti deskripsi channel. Spintax dan baris baru boleh dipakai."></textarea>
+                      </div>
+                      <div class="petunjuk" style="margin-bottom:10px">Judul &amp; deskripsi di sini <b>hanya untuk live abadi</b>. Bagian yang dikosongkan tetap memakai setelan channel.</div>
+                      <div class="grup-2">
+                        <div class="grup">
+                          <label>Video live abadi</label>
+                          <select id="liveAbadiVideoMode" class="input">
+                            <option value="ikut">Ikuti setelan channel (otomatis)</option>
+                            <option value="berkas">Pilih 1 video dari server</option>
+                            <option value="gdrive">Tautan Google Drive (1 video)</option>
+                          </select>
+                          <div id="liveAbadiVideoBerkasGrup" class="input-baris atas-1 sembunyi">
+                            <input id="liveAbadiVideoBerkas" class="input" placeholder="Belum ada video dipilih" readonly>
+                            <button type="button" class="btn btn-hantu" id="liveAbadiVideoPilihBtn">Pilih Video</button>
+                          </div>
+                          <div id="liveAbadiVideoTautanGrup" class="atas-1 sembunyi">
+                            <input id="liveAbadiVideoTautan" class="input" placeholder="https://drive.google.com/file/d/…">
+                          </div>
+                        </div>
+                        <div class="grup">
+                          <label>Thumbnail live abadi</label>
+                          <select id="liveAbadiThumbMode" class="input">
+                            <option value="ikut">Ikuti setelan sampul channel</option>
+                            <option value="tanpa">Tanpa thumbnail</option>
+                            <option value="single">Pilih 1 gambar dari server</option>
+                            <option value="gdrive-file">Tautan Google Drive (1 gambar)</option>
+                          </select>
+                          <div id="liveAbadiThumbBerkasGrup" class="input-baris atas-1 sembunyi">
+                            <input id="liveAbadiThumbBerkas" class="input" placeholder="Belum ada gambar dipilih" readonly>
+                            <button type="button" class="btn btn-hantu" id="liveAbadiThumbPilihBtn">Pilih Gambar</button>
+                          </div>
+                          <div id="liveAbadiThumbTautanGrup" class="atas-1 sembunyi">
+                            <input id="liveAbadiThumbTautan" class="input" placeholder="https://drive.google.com/file/d/…">
+                          </div>
+                          <div id="liveAbadiThumbPreview" class="atas-1"></div>
+                        </div>
+                      </div>
+                      <div class="petunjuk">
+                        Judul, deskripsi, video &amp; thumbnail ini <b>hanya untuk live abadi</b>, tidak mengubah jadwal acak. Video dan gambar dipilih dari folder aset channel
+                        (unggah dulu lewat <b>Unggah Berkas</b> di atas bila belum ada). Klik <b>Simpan Mode Acak Harian</b> — kalau live abadi sedang jalan,
+                        pilihan yang diubah langsung diterapkan (live abadi dimulai ulang dengan judul/deskripsi/video/thumbnail baru).
+                      </div>
+                    </div>
+                  </div>
+                  <div class="input-baris atas-1">
+                    <button class="btn btn-utama" type="button" id="liveAcakSimpanBtn">Simpan Mode Acak Harian</button>
+                  </div>
+                <div id="liveModeDurasiAcak" class="sembunyi atas-1">
+                  <div class="petunjuk"><b>Opsi 5 — Acak jumlah & jam + durasi unik:</b><br>
+                    Sama seperti Opsi 4 (acak jumlah event & jam mulai tiap hari).<br>
+                    Plus: setiap event mendapat <b>durasi live acak yang berbeda</b> (tidak ada yang sama).<br>
+                    Contoh: live 1 = 5 menit, live 2 = 8 menit, live 3 = 12 menit, dst. (acak sesuai rentang).
+                  </div>
+
+                  <div class="tab-mini atas-1" id="liveDurasiAcakJamModeTab">
+                    <button class="tab-mini-btn aktif" type="button" data-durasiacak-jam-mode="satu">Isi satu-satu</button>
+                    <button class="tab-mini-btn" type="button" data-durasiacak-jam-mode="massal">Isi massal</button>
+                  </div>
+
+                  <div id="liveDurasiAcakJamModeSatu" class="atas-1">
+                    <div class="input-baris">
+                      <span class="satuan">Jam dasar (WIB)</span>
+                      <input id="liveDurasiAcakJam" class="input" type="time" value="08:00" style="max-width:130px">
+                      <button class="btn btn-hantu btn-kecil" type="button" id="liveDurasiAcakTambahJamBtn">Tambah jam</button>
+                    </div>
+                  </div>
+                  <div id="liveDurasiAcakJamModeMassal" class="atas-1 sembunyi">
+                    <label>Daftar jam dasar (satu baris satu jam)</label>
+                    <textarea id="liveDurasiAcakJamMassal" class="input" rows="6" placeholder="07:00&#10;08:00&#10;09:00&#10;10:00"></textarea>
+                    <div class="petunjuk">Langsung klik <b>Simpan Mode Durasi Acak</b> di bawah. Jam di textarea akan otomatis dipakai.</div>
+                  </div>
+                  <div class="atas-1" id="liveDurasiAcakJamChip"></div>
+
+                  <div class="grup-2 atas-1">
+                    <div class="grup">
+                      <label>Min event per hari</label>
+                      <input id="liveDurasiAcakMinEvent" class="input" type="number" min="1" max="50" value="8">
+                    </div>
+                    <div class="grup">
+                      <label>Max event per hari</label>
+                      <input id="liveDurasiAcakMaxEvent" class="input" type="number" min="1" max="50" value="15">
+                    </div>
+                  </div>
+                  <div class="grup atas-1">
+                    <label>Geser antar live (menit)</label>
+                    <div class="input-baris">
+                      <input id="liveDurasiAcakGeser" class="input" type="number" min="1" max="60" value="5" style="max-width:90px">
+                      <span class="satuan">menit</span>
+                    </div>
+                  </div>
+                  <div class="grup atas-1">
+                    <label>Jumlah event per jam dasar</label>
+                    <div class="input-baris">
+                      <input id="liveDurasiAcakJumlahPerJam" class="input" type="number" min="1" max="10" value="1" style="max-width:90px">
+                      <span class="satuan">event</span>
+                    </div>
+                  </div>
+                  <div class="grup atas-1">
+                    <label>Acak menit dalam jam</label>
+                    <div class="input-baris">
+                      <input id="liveDurasiAcakMenit" class="input" type="number" min="0" max="30" value="15" style="max-width:90px">
+                      <span class="satuan">menit (±). Isi 0 = acak bebas 00–59</span>
+                    </div>
+                  </div>
+
+                  <div class="grup-2 atas-1">
+                    <div class="grup">
+                      <label>Min durasi acak (menit)</label>
+                      <input id="liveDurasiAcakMinDur" class="input" type="number" min="1" max="1440" value="5">
+                    </div>
+                    <div class="grup">
+                      <label>Max durasi acak (menit)</label>
+                      <input id="liveDurasiAcakMaxDur" class="input" type="number" min="1" max="1440" value="30">
+                    </div>
+                  </div>
+                  <div class="petunjuk">Durasi tiap event akan diacak unik dalam rentang ini. Tidak ada dua event dengan durasi sama.</div>
+
+                  <div class="grup atas-1">
+                    <label>Stream Key (satu per baris)</label>
+                    <textarea id="liveDurasiAcakKeys" class="input" rows="5" placeholder="key1-xxxx-xxxx-xxxx&#10;key2-yyyy-yyyy-yyyy&#10;key3-zzzz-zzzz-zzzz"></textarea>
+                  </div>
+                  <div class="input-baris atas-1">
+                    <button class="btn btn-utama" type="button" id="liveDurasiAcakSimpanBtn">Simpan Mode Durasi Acak Unik</button>
+                  </div>
+                </div>
+
+
+                <div id="liveModeMulti" class="sembunyi atas-1">
+                  <div class="petunjuk"><b>Opsi 3:</b> Daftar video dari GDrive. Tiap video di-live beberapa kali. Durasi diacak dalam rentang jam.</div>
+                  <div class="input-baris atas-1">
+                    <button class="btn btn-hantu btn-kecil" type="button" id="liveMultiMuatBtn">Muat daftar video GDrive</button>
+                  </div>
+                  <div id="liveMultiDaftar" class="petunjuk atas-1">Belum dimuat.</div>
+                  <div class="input-baris atas-1">
+                    <span class="satuan">Jumlah master video</span>
+                    <input id="liveMultiMaster" class="input" type="number" min="1" max="20" value="5" style="max-width:80px">
+                  </div>
+                  <div class="input-baris atas-1">
+                    <span class="satuan">Jumlah event</span>
+                    <input id="liveMultiEvent" class="input" type="number" min="1" max="100" value="25" style="max-width:80px">
+                  </div>
+                  <div class="input-baris atas-1">
+                    <span class="satuan">Geser antar live</span>
+                    <input id="liveMultiGeser" class="input" type="number" min="1" max="15" value="5" style="max-width:80px">
+                    <span class="satuan">menit</span>
+                  </div>
+                  <div class="input-baris atas-1">
+                    <span class="satuan">Durasi live minimum</span>
+                    <input id="liveMultiDurasiMin" class="input" type="number" min="1" max="1000" value="40" style="max-width:90px" aria-label="Durasi live minimum">
+                    <span class="satuan">maksimum</span>
+                    <input id="liveMultiDurasiMax" class="input" type="number" min="1" max="1000" value="200" style="max-width:90px" aria-label="Durasi live maksimum">
+                    <select id="liveMultiDurasiSatuan" class="input" aria-label="Satuan durasi live" style="max-width:110px">
+                      <option value="menit" selected>Menitan</option>
+                      <option value="jam">Jam</option>
+                    </select>
+                  </div>
+                  <div class="petunjuk atas-1">Setiap event akan mendapat durasi acak di antara batas minimum dan maksimum, lalu End Stream otomatis sesuai durasi tersebut.</div>
+                  <div class="input-baris atas-1">
+                    <span class="satuan">Mulai</span>
+                    <input id="liveMultiMulai" class="input" type="text" inputmode="numeric" value="08:00" pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]$" aria-label="Jam mulai" style="max-width:100px">
+                    <select id="liveMultiMulaiAmPm" class="input" aria-label="AM atau PM" style="max-width:86px"><option value="AM" selected>AM</option><option value="PM">PM</option></select>
+                    <span class="satuan">sampai</span>
+                    <input id="liveMultiSelesai" class="input" type="text" inputmode="numeric" value="06:00" pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]$" aria-label="Jam selesai" style="max-width:100px">
+                    <select id="liveMultiSelesaiAmPm" class="input" aria-label="AM atau PM" style="max-width:86px"><option value="AM">AM</option><option value="PM" selected>PM</option></select>
+                  </div>
+                  <div class="petunjuk atas-1">Tiap putaran: 5 live mulai hampir bersamaan (geser 5 menit). Durasi acak, maks 3 jam.</div>
+                  <div class="atas-1">
+                    <label>Stream Key (satu per baris, akan dibagi otomatis)</label>
+                    <textarea id="liveMultiKeys" class="input" rows="5" placeholder="key1-xxxx-xxxx-xxxx&#10;key2-yyyy-yyyy-yyyy&#10;key3-zzzz-zzzz-zzzz&#10;key4-aaaa-aaaa-aaaa&#10;key5-bbbb-bbbb-bbbb"></textarea>
+                    <div class="petunjuk">Tempel stream key yang sudah ada, satu key per baris. Saat tombol diklik, key yang ada akan diacak lalu dibagikan ke event; sistem tidak membuat key baru.</div>
+                  </div>
+                  <div class="input-baris atas-1">
+                    <button class="btn btn-utama" type="button" id="liveMultiBuatBtn">Buat Jadwal Multi Video</button>
+                  </div>
+                  <div id="liveMultiHasil" class="petunjuk atas-1"></div>
+                </div>
+
+                <div id="liveModeRantai" class="sembunyi atas-1">
+                  <div class="petunjuk"><b>Opsi 2:</b> Sistem membuat event berantai. Durasi tiap event diacak otomatis supaya muat di rentang jam yang kamu isi. Event berikutnya mulai 10 menit sebelum event sebelumnya berakhir.</div>
+                  <div class="input-baris atas-1">
+                    <span class="satuan">Mulai</span>
+                    <input id="liveRantaiMulai" class="input" type="time" value="08:00" style="max-width:130px">
+                    <span class="satuan">sampai</span>
+                    <input id="liveRantaiSelesai" class="input" type="time" value="18:00" style="max-width:130px">
+                  </div>
+                  <div class="input-baris atas-1">
+                    <span class="satuan">Jumlah event</span>
+                    <input id="liveRantaiJumlah" class="input" type="number" min="2" max="50" value="12" style="max-width:100px">
+                  </div>
+                  <div class="input-baris atas-1">
+                    <button class="btn btn-utama" type="button" id="liveRantaiBuatBtn">Buat Rantai Acak</button>
+                  </div>
+                  <div id="liveRantaiHasil" class="petunjuk atas-1"></div>
+                </div>
+
+                </div>
+              </div>
+              <div id="liveInfoBerkas" class="info-kotak sembunyi"></div>
+              <div class="grup-2 atas-1">
+                <button class="btn btn-hantu" id="livePeriksaBtn">Periksa Berkas</button>
+                <button class="btn btn-utama" id="liveSimpanBtn">💾 Save</button>
+                <button class="btn btn-hantu" id="liveCopyAllBtn" type="button" disabled title="Pilih/Edit salah satu jam sumber terlebih dahulu">⧉ Copy setelan ke semua jam</button>
+                <button class="btn btn-utama" id="liveMulaiBtn">▶ Mulai Siaran</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kartu siaran-aktif-kartu">
+            <div class="kartu-kepala">
+              <h3>🔴 Siaran Aktif <span id="siaranAktifJumlah" class="pill pill-ok" style="margin-left:8px;font-size:12px">0</span></h3>
+              <button class="btn btn-bahaya btn-kecil" id="liveStopSemuaBtn">Stop Channel Ini</button>
+            </div>
+            <div class="kartu-isi" id="siaranAktif"></div>
+          </div>
+
+          <!-- ══ MULTI-CHANNEL DAILY AUTO LIVE ══ -->
+              <div class="grup auto-live-scheduler-inline">
+                <div class="input-baris auto-live-scheduler-head">
+                  <label style="margin:0">Jadwal Auto Live Harian <span class="petunjuk-inline">pilih channel yang akan dijalankan</span></label>
+                  <span class="kartu-aksi" id="autoLiveSchedulerStatus">scheduler STOP</span>
+                </div>
+                <div class="petunjuk auto-live-scheduler-help">Centang satu atau beberapa channel. Saat <b>START</b> ditekan, hanya channel yang dicentang yang menjalankan jadwal auto live hariannya.</div>
+                <div id="autoLiveSchedulerChannels" class="scheduler-channel-grid"></div>
+                <div class="scheduler-channel-aksi">
+                  <button class="btn btn-utama btn-kecil" id="autoLiveStartBtn" type="button">▶ START</button>
+                  <button class="btn btn-bahaya btn-kecil" id="autoLiveStopBtn" type="button">■ STOP</button>
+                  <button class="btn btn-hantu btn-kecil" id="autoLiveSegarBtn" type="button">Muat ulang</button>
+                  <button class="btn btn-hantu btn-kecil" id="autoLiveDaftarToggleBtn" type="button" aria-expanded="false">▸ Tampilkan jadwal channel ini</button>
+                  <button class="btn btn-hantu btn-kecil" id="autoLiveBahanLokalBtn" type="button">📁 Lihat bahan lokal</button>
+                  <button class="btn btn-hantu btn-kecil" id="autoLiveReloadSumberBtn" type="button">🔄 Reload sumber</button>
+                  <button class="btn btn-utama btn-kecil" id="autoLiveSaveAllBtn" type="button">💾 Save All</button>
+                </div>
+                <div id="autoLiveBahanLokalPanel" class="unggah-daftar" style="margin-top:8px;max-height:220px;overflow-y:auto;display:none;"></div>
+                <div class="input-baris atas-1">
+                  <button class="btn btn-bahaya btn-kecil" type="button" id="autoLiveHapusSemuaBtn">🗑 Hapus semua jadwal channel ini</button>
+                </div>
+                <div id="autoLiveDaftarPanel" hidden>
+                  <div class="petunjuk">Hanya jadwal milik <b>channel yang sedang dipilih</b> yang ditampilkan.</div>
+                  <div class="atas-1" id="autoLiveDaftar"></div>
+                </div>
+              </div>
+
+
+
+        </div>
+
+        <div class="kartu">
+          <div class="kartu-kepala"><h3>Riwayat Siaran</h3></div>
+          <div class="kartu-isi" id="riwayatSiaran"></div>
+        </div>
+      </section>
+
+      <!-- ─── 5. LOGS APP ─── -->
+      <section id="hal-log" class="hal sembunyi">
+        <div class="baris-aksi">
+          <div class="baris-kiri">
+            <select id="logLevel" class="input input-kecil">
+              <option value="">Semua level</option>
+              <option value="info">Info</option>
+              <option value="sukses">Sukses</option>
+              <option value="ingat">Ingat</option>
+              <option value="galat">Galat</option>
+            </select>
+            <input id="logCari" class="input input-kecil" placeholder="Cari di log…">
+            <label class="centang"><input type="checkbox" id="logAuto" checked> Ikuti otomatis</label>
+          </div>
+          <div class="baris-kanan">
+            <span class="kartu-aksi" id="logStat"></span>
+            <button class="btn btn-hantu btn-kecil" id="logUnduhBtn">Unduh</button>
+            <button class="btn btn-bahaya btn-kecil" id="logBersihkanBtn">Bersihkan</button>
+          </div>
+        </div>
+        <div class="kartu kartu-log">
+          <div class="kartu-isi log-isi" id="logEntri"></div>
+        </div>
+      </section>
+
+      <!-- ─── 7. ASET (video & thumbnail via Google Drive) ─── -->
+      <section id="hal-aset" class="hal sembunyi">
+        <div class="kartu">
+          <div class="kartu-kepala">
+            <h3>Unduh Aset dari Google Drive</h3>
+            <span class="kartu-aksi" id="asetAkarTeks"></span>
+          </div>
+          <div class="kartu-isi">
+            <div class="grup-2">
+              <div class="grup">
+                <label>Nama channel <span class="petunjuk-inline">jadi nama folder</span></label>
+                <input id="asetKanal" class="input" placeholder="Contoh: Ternak Youtube A">
+              </div>
+              <div class="grup">
+                <label>Tautan folder Google Drive <span class="petunjuk-inline">opsional · unduh semua isi</span></label>
+                <input id="asetFolder" class="input" placeholder="https://drive.google.com/drive/folders/…">
+              </div>
+            </div>
+
+            <div class="grup-2">
+              <div class="grup">
+                <label>Tautan video</label>
+                <input id="asetVideo" class="input" placeholder="https://drive.google.com/file/d/…">
+                <input id="asetNamaVideo" class="input atas-1" placeholder="Nama video (tanpa .mp4)">
+              </div>
+              <div class="grup">
+                <label>Tautan thumbnail</label>
+                <input id="asetThumb" class="input" placeholder="https://drive.google.com/file/d/…">
+                <input id="asetNamaThumb" class="input atas-1" placeholder="Nama thumbnail (tanpa .jpg)">
+              </div>
+            </div>
+
+            <div class="petunjuk">
+              Isi <b>folder</b> untuk mengunduh semua video &amp; gambar di dalamnya, atau isi <b>tautan berkas</b>
+              untuk satu-satu. Nama berkas boleh dikosongkan (otomatis). Berkas tersimpan rapi di
+              <b>aset/&lt;nama channel&gt;/</b>.
+            </div>
+
+            <div class="baris-aksi atas-1">
+              <div class="baris-kiri">
+                <button class="btn btn-hantu btn-kecil" id="asetSegarkanBtn">↻ Segarkan</button>
+              </div>
+              <div class="baris-kanan">
+                <button class="btn btn-utama" id="asetMulaiBtn">⬇ Mulai Unduh</button>
+              </div>
+            </div>
+
+            <div id="asetProgres" class="sembunyi atas-1">
+              <div class="progres-batang"><div class="progres-isi" id="asetProgresIsi"></div></div>
+              <div class="petunjuk" id="asetProgresTeks"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kartu">
+          <div class="kartu-kepala">
+            <h3>Pustaka Aset</h3>
+            <span class="kartu-aksi" id="asetRingkas"></span>
+          </div>
+          <div class="kartu-isi" id="asetDaftar"></div>
+        </div>
+      </section>
+
+      <!-- ─── 6. SETTINGS ─── -->
+      <section id="hal-setelan" class="hal sembunyi">
+        <!-- Kredensial OAuth YouTube (bisa banyak, dipakai lintas channel) -->
+        <div class="kartu">
+          <div class="kartu-kepala">
+            <h3>Kredensial OAuth YouTube</h3>
+            <span class="kartu-aksi" id="kredJumlah"></span>
+          </div>
+          <div class="kartu-isi" id="setelanKredensial"></div>
+        </div>
+        <!-- Pemakaian kuota API realtime -->
+        <div class="kartu">
+          <div class="kartu-kepala">
+            <h3>Pemakaian Kuota API</h3>
+            <span class="kartu-aksi" id="kuotaWaktu"></span>
+          </div>
+          <div class="kartu-isi" id="setelanKuota"></div>
+        </div>
+        <div class="kolom-2">
+          <div class="kartu">
+            <div class="kartu-kepala"><h3>System Status</h3></div>
+            <div class="kartu-isi" id="setelanLisensi"></div>
+          </div>
+          <div class="kartu">
+            <div class="kartu-kepala"><h3>FFmpeg</h3></div>
+            <div class="kartu-isi" id="setelanFFmpeg"></div>
+          </div>
+        </div>
+        <div class="kolom-2">
+          <div class="kartu">
+            <div class="kartu-kepala"><h3>Tampilan</h3></div>
+            <div class="kartu-isi" id="setelanTampilan"></div>
+          </div>
+          <div class="kartu">
+            <div class="kartu-kepala"><h3>Keamanan Panel</h3></div>
+            <div class="kartu-isi" id="setelanKeamanan"></div>
+          </div>
+        </div>
+        <div class="kartu">
+          <div class="kartu-kepala"><h3>Cadangan &amp; Pemulihan</h3></div>
+          <div class="kartu-isi" id="setelanCadangan">
+            <div class="petunjuk">
+              Simpan semua setelan, kredensial OAuth, token login channel, jadwal live, dan API
+              ke satu berkas. Saat impor, kamu bisa memilih: tambahkan ke data yang ada, perbarui yang sama, atau timpa semua.
+            </div>
+            <div class="input-baris atas-1">
+              <button class="btn" type="button" id="cadanganSimpanBtn">⬇ Simpan cadangan</button>
+              <button class="btn btn-hantu" type="button" id="cadanganImporBtn">⬆ Unggah / impor cadangan</button>
+              <input type="file" id="cadanganBerkas" accept=".json,application/json" class="sembunyi">
+            </div>
+            <div class="petunjuk" id="cadanganStatus"></div>
+          </div>
+        </div>
+        <div class="kartu">
+          <div class="kartu-kepala"><h3>Informasi Sistem</h3></div>
+          <div class="kartu-isi" id="setelanSistem"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div id="modalLapis" class="modal-lapis sembunyi">
+  <div class="modal">
+    <div class="modal-kepala">
+      <h3 id="modalJudul">Judul</h3>
+      <button class="modal-tutup" id="modalTutupBtn" data-tutup-modal>&times;</button>
+    </div>
+    <div class="modal-isi" id="modalIsi"></div>
+    <div class="modal-kaki" id="modalKaki"></div>
+  </div>
+</div>
+
+<div class="toast-wadah" id="toastWadah"></div>
+
+<script src="js/penjelajah-berkas.js"></script>
+<script src="js/studio.js?v=23-ai-per-jadwal"></script>
+<script src="js/web-tambahan.js"></script>
+</body>
+</html>

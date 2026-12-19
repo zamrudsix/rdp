@@ -1,0 +1,31 @@
+name: Build MSI
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+jobs:
+  msi:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Tentukan versi
+        id: v
+        shell: pwsh
+        run: |
+          $t = "${{ github.ref_name }}".TrimStart('v')
+          if ($t -notmatch '^\d+\.\d+\.\d+$') { $t = '1.0.0' }
+          "version=$t" >> $env:GITHUB_OUTPUT
+      - name: Build MSI
+        shell: pwsh
+        run: ./build-msi.ps1 -Version ${{ steps.v.outputs.version }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YTmads-Studio-msi
+          path: YTmads-Studio-*.msi
+      - name: Rilis (hanya untuk tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: YTmads-Studio-*.msi

@@ -1,0 +1,17 @@
+services:
+  webtop:
+    build:
+      context: .
+      dockerfile: Dockerfile.webtop
+    container_name: webtop
+    restart: unless-stopped
+    shm_size: "1gb"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Asia/Jakarta
+    ports:
+      - "6070:3000"      # desktop Ubuntu (buka di browser)
+      - "7620:7620"      # opsional: panel YTmads langsung tanpa lewat desktop
+    volumes:
+      - ./webtop-config:/config

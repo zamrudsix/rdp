@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YTmads Studio — Kelola Channel YouTube</title>
+<meta name="description" content="YTmads Studio — aplikasi mandiri untuk mengelola channel YouTube: unggah video, siaran langsung, thumbnail, aset, dan analitik.">
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root { --merah:#e05263; --merah-soft:#fdeef0; --teks:#1a1a1f; --redup:#5b5b66;
+          --garis:#e8e8ee; --kartu:#fff; --latar:#fafafc; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--latar); color:var(--teks);
+         font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.7; }
+  .bungkus { max-width:900px; margin:0 auto; padding:40px 20px 72px; }
+  .merek { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  .logo { width:44px; height:44px; border-radius:12px; background:var(--merah);
+          color:#fff; display:grid; place-items:center; font-weight:700; font-size:20px; }
+  h1 { font-size:30px; margin:0; }
+  .sub { color:var(--redup); font-size:15px; margin-top:4px; }
+  .aksi { display:flex; gap:12px; flex-wrap:wrap; margin:26px 0 8px; }
+  a.tombol { display:inline-block; padding:12px 22px; border-radius:10px; font-weight:600;
+             text-decoration:none; font-size:15px; }
+  a.utama { background:var(--merah); color:#fff; }
+  a.polos { border:1.5px solid var(--garis); color:var(--teks); background:var(--kartu); }
+  h2 { font-size:19px; margin:40px 0 12px; color:var(--merah); }
+  p { font-size:15.5px; }
+  .kisi { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:8px; }
+  .kartu { background:var(--kartu); border:1px solid var(--garis); border-radius:12px; padding:16px 18px; }
+  .kartu b { display:block; margin-bottom:4px; font-size:15px; }
+  .kartu span { color:var(--redup); font-size:14px; }
+  ul { padding-left:22px; font-size:15.5px; }
+  a { color:var(--merah); }
+  .kotak { background:var(--merah-soft); border-left:3px solid var(--merah);
+           padding:14px 16px; border-radius:8px; margin:20px 0; font-size:14.5px; }
+  footer { margin-top:56px; padding-top:16px; border-top:1px solid var(--garis);
+           color:var(--redup); font-size:13px; }
+  @media (prefers-color-scheme: dark) {
+    :root { --teks:#e8e8f0; --redup:#a0a0b0; --garis:#2a2a36; --merah-soft:#2a1a1e;
+            --kartu:#171722; --latar:#101018; }
+  }
+</style>
+</head>
+<body>
+<div class="bungkus">
+  <div class="merek">
+    <div class="logo">Y</div>
+    <div>
+      <h1>YTmads Studio</h1>
+      <div class="sub">Kelola channel YouTube Anda dari satu panel</div>
+    </div>
+  </div>
+
+  <p>
+    YTmads Studio adalah aplikasi berbasis web untuk mengelola channel YouTube
+    milik Anda sendiri: mengunggah video, menjalankan siaran langsung,
+    mengatur thumbnail, mengunduh aset, dan membaca data analitik. Aplikasi
+    dipasang dan dijalankan pada server milik Anda, sehingga data Anda tidak
+    dikirim ke pihak ketiga.
+  </p>
+
+  <div class="aksi">
+    <a class="tombol utama" href="/">Masuk ke panel</a>
+    <a class="tombol polos" href="/privasi.html">Kebijakan Privasi</a>
+    <a class="tombol polos" href="/syarat.html">Ketentuan Layanan</a>
+  </div>
+
+  <h2>Fitur</h2>
+  <div class="kisi">
+    <div class="kartu"><b>Channel</b><span>Hubungkan akun YouTube lewat login Google (OAuth), kelola beberapa channel sekaligus.</span></div>
+    <div class="kartu"><b>Unggah video</b><span>Kirim video ke YouTube lengkap dengan judul, deskripsi, tag, dan thumbnail.</span></div>
+    <div class="kartu"><b>Siaran langsung</b><span>Kelola live streaming: jadwal, kunci siaran, dan status siaran.</span></div>
+    <div class="kartu"><b>Aset</b><span>Unduh video &amp; thumbnail dari Google Drive, tersimpan rapi per channel dengan nama kustom.</span></div>
+    <div class="kartu"><b>Analytic</b><span>Statistik penayangan channel dari YouTube Analytics API.</span></div>
+    <div class="kartu"><b>Thumbnail</b><span>Buat dan pasang sampul video langsung dari panel.</span></div>
+  </div>
+
+  <h2>Layanan Google yang digunakan</h2>
+  <div class="kotak">
+    Aplikasi ini menggunakan <b>Layanan API YouTube</b> (YouTube Data API v3 dan
+    YouTube Analytics API). Dengan menggunakan aplikasi ini, Anda menyetujui
+    <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Ketentuan Layanan YouTube</a>
+    dan <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Kebijakan Privasi Google</a>.
+  </div>
+  <ul>
+    <li>Data dari API YouTube hanya dipakai menjalankan fitur aplikasi, tidak dijual atau dibagikan.</li>
+    <li>Kredensial dan token disimpan <b>di server Anda sendiri</b>, dalam keadaan terenkripsi.</li>
+    <li>Akses dapat dicabut kapan saja di
+        <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.</li>
+  </ul>
+
+  <h2>Catatan pemasangan</h2>
+  <p>
+    Panel dilindungi kata sandi dan <b>wajib diakses lewat HTTPS</b> (domain +
+    sertifikat TLS). Halaman ini, Kebijakan Privasi, dan Ketentuan Layanan
+    dapat dibuka tanpa login.
+  </p>
+
+  <footer>
+    YTmads Studio · <a href="/privasi.html">Kebijakan Privasi</a> ·
+    <a href="/syarat.html">Ketentuan Layanan</a>
+  </footer>
+</div>
+</body>
+</html>

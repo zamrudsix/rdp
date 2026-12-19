@@ -1,0 +1,21 @@
+# Desktop Ubuntu (webtop, dibuka lewat browser seperti RDP) + YTmads sudah terpasang & menyala otomatis
+FROM lscr.io/linuxserver/webtop:ubuntu-xfce
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg curl ca-certificates \
+ && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+ && apt-get install -y nodejs \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY . /opt/ytmads
+WORKDIR /opt/ytmads
+RUN (npm ci --omit=dev || npm install --omit=dev) \
+ && chmod +x /opt/ytmads/webtop-service.sh \
+ && cp /opt/ytmads/buka-panel.sh /usr/local/bin/ytmads-buka && chmod +x /usr/local/bin/ytmads-buka \
+ && mkdir -p /custom-services.d \
+ && cp /opt/ytmads/webtop-service.sh /custom-services.d/ytmads \
+ && chmod +x /custom-services.d/ytmads
+
+ENV YTMADS_HOME=/config/ytmads \
+    YTMADS_HOST=0.0.0.0 \
+    YTMADS_PORT=7620

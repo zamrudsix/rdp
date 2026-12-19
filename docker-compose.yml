@@ -1,0 +1,23 @@
+services:
+  ytmads:
+    build: .
+    container_name: ytmads-web
+    restart: unless-stopped
+    ports:
+      - "7620:7620"          # ubah kiri untuk ganti port di komputer, mis. "80:7620"
+    volumes:
+      - ytmads-storage:/storage          # database, aset, unggahan, log, config
+      # Opsional: pakai folder video yang sudah ada di komputer/VPS
+      # - /home/user/video:/videos:ro
+    environment:
+      - TZ=Asia/Jakarta
+      # - YTMADS_VIDEO_DIR=/videos
+      # - YTMADS_LICENSE_SERVER=https://...
+    stop_grace_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+volumes:
+  ytmads-storage:

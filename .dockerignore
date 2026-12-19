@@ -1,0 +1,13 @@
+node_modules
+data
+live-assets
+logs
+unggahan
+aset
+config.json
+.git
+*.zip
+webtop-config
+storage
+uji
+README-V*.md
