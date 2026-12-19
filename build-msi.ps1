@@ -40,6 +40,6 @@ if (-not (Get-Command wix -ErrorAction SilentlyContinue)) {
 Write-Host "5/5 Bangun MSI..."
 $out = Join-Path $root "YTmads-Studio-$Version.msi"
 wix build "$root\installer\ytmads.wxs" -arch x64 -d Version=$Version -d StageDir=$stage `
-  -sice ICE38 -sice ICE64 -sice ICE91 -o $out
+  -sval -o $out
 if ($LASTEXITCODE -ne 0) { throw "wix build gagal" }
 Write-Host "SELESAI: $out"
